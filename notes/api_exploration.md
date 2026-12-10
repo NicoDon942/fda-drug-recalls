@@ -84,19 +84,21 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - Compounding pharmacies often recall all their products at once.
 
 ## Data quality issues
-- Dates stored as text `YYYYMMDD` → convert to dates.
-- Missing values in several forms: `""`, `"N/A"`, `{}` (empty `openfda`).
+- Dates stored as text `YYYYMMDD` → converted to datetime (`clean.py`).
+- Missing values in several forms: `""`, `"N/A"`, `{}` (empty `openfda`) → `""` and `"N/A"` replaced with real missing values (`clean.py`).
 - `recalling_firm` spelling variants: e.g. "Sandoz Inc" (31), "Sandoz
-  Incorporated" (16), "Sandoz, Inc" (12) → normalisation needed.
+  Incorporated" (16), "Sandoz, Inc" (12) → normalised in `firm_norm` (`clean.py`): 1,694 → 1,495 firms.
 - `reason_for_recall` prefix not standardised: case ("CGMP" / "cGMP"),
   singular/plural, separator ":" or ";".
 - `event_id` is text in records but returned as a number in count queries →
-  choose one type.
+  kept as text.
 - `product_quantity` is free text ("720 vials", "N/A") → not usable as a number.
 - `more_code_info` is almost empty (2 rows with content), missing values spread over all years → column dropped.
 - Country names in ISO style ("Korea (the Republic of)").
 - One row with an empty country.
 - 3,359 rows without termination_date: 2,935 Ongoing and 423 Completed (expected: FDA termination not yet issued), 1 Terminated (inconsistency).
+- Limitation of firm name normalisation: legal suffixes (Inc, LLC, Ltd, Corp…) are removed only at the end of the name. "USA" is kept on purpose, as it identifies a US subsidiary. As a result, names such as "Glenmark Pharmaceuticals Inc., USA" become "glenmark pharmaceuticals inc usa" and are not merged with other spellings of the same firm. Such cases will be handled in the manual firm → parent group mapping.
+- 597 rows (~3%) have a classification date after the report date (median delay 6 days, max 603), only from 2017 onwards: likely an administrative practice change; no impact (`center_classification_date` not used as time axis).
 
 ## API tips
 - Use quotes for multi-word or hyphenated terms: `"N-nitroso"` = 197 rows,
@@ -113,9 +115,10 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - The single "Not Yet Classified" row will be excluded from severity analyses.
 - When aggregating rows (event or event × cause category), keep the most severe class (classification is assessed per product, see notebook 01).
 - Unit of analysis: event (event_id) for causes and trends (4,775 events); row for the number of products affected. Reason and class do differ within some events (181 and 89 events) → see notebook 01.
+- event_id kept as text
 
 ## Open questions
-- Which date as time axis: `recall_initiation_date` or `report_date`?
+- Which date as time axis: `recall_initiation_date` or `report_date`? Note: `recall_initiation_date` starts in 2006 (recalls initiated before mid-2012 but reported later) → years before 2013 are incomplete with this date.
 - Separate compounding pharmacies and bulk APIs from finished-drug manufacturers?
 - Can the manufacturing site/country be extracted from `product_description`
   ("Manufactured by: …")?
@@ -133,3 +136,7 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 
 ## Data extraction
 - Raw extract: 18,205 rows, ~24 MB JSON, source last_updated 2026-12-02, 20 API requests.
+
+
+## Data cleaning
+- Processed file: `data/processed/drug_enforcement_clean.parquet`, 18,205 rows × 22 columns (`openfda` excluded for now), produced by `src/clean.py`.
