@@ -7,6 +7,7 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 
 ### Volume and unit of analysis
 - 18,205 rows in total.
+- 4,775 unique events (~3.8 rows per event).
 - One row = one recalled **product** (`recall_number`), not one recall event.
 - One event (`event_id`) can contain many rows: e.g. event 72241 (compounding
   pharmacy, Peoria IL) = 39 rows with identical reason, class and dates; only
@@ -28,8 +29,8 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 ### Severity (`classification`, row level)
 | Class | Rows | Share |
 |---|---|---|
-| Class II | 14,714 | ~81% |
 | Class I | 1,765 | ~10% |
+| Class II | 14,714 | ~81% |
 | Class III | 1,725 | ~9% |
 | Not Yet Classified | 1 | – |
 
@@ -92,9 +93,10 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - `event_id` is text in records but returned as a number in count queries →
   choose one type.
 - `product_quantity` is free text ("720 vials", "N/A") → not usable as a number.
-- `more_code_info` field exists only in recent records.
+- `more_code_info` is almost empty (2 rows with content), missing values spread over all years → column dropped.
 - Country names in ISO style ("Korea (the Republic of)").
 - One row with an empty country.
+- 3,359 rows without termination_date: 2,935 Ongoing and 423 Completed (expected: FDA termination not yet issued), 1 Terminated (inconsistency).
 
 ## API tips
 - Use quotes for multi-word or hyphenated terms: `"N-nitroso"` = 197 rows,
@@ -109,15 +111,17 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - A group is considered **Swiss** if its headquarters are in Switzerland at the
   date of the analysis. → README
 - The single "Not Yet Classified" row will be excluded from severity analyses.
+- When aggregating rows (event or event × cause category), keep the most severe class (classification is assessed per product, see notebook 01).
+- Unit of analysis: event (event_id) for causes and trends (4,775 events); row for the number of products affected. Reason and class do differ within some events (181 and 89 events) → see notebook 01.
 
 ## Open questions
-- Unit of analysis: event (`event_id`) for causes and trends; row for number of
-  products affected. Do reason and class ever differ within an event?
 - Which date as time axis: `recall_initiation_date` or `report_date`?
 - Separate compounding pharmacies and bulk APIs from finished-drug manufacturers?
 - Can the manufacturing site/country be extracted from `product_description`
   ("Manufactured by: …")?
 - How to treat regulatory (non-quality) reasons?
+- How to count multi-cause events (one primary cause vs event × cause category pairs)?
+- Classify by observed defect (e.g. "visible particulates") rather than root cause (e.g. "glass defect"): reason_for_recall usually describes what was found, rarely the investigation outcome.
 
 ## For the README
 - *The `country` field reflects the recalling firm, often a US subsidiary.
