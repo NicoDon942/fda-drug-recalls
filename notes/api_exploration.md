@@ -1,0 +1,131 @@
+# openFDA Drug Enforcement – API exploration
+
+Exploration date: 2026-12-09 (API `last_updated`: 2026-12-02)
+Endpoint: `https://api.fda.gov/drug/enforcement.json`
+
+## Observations
+
+### Volume and unit of analysis
+- 18,205 rows in total.
+- One row = one recalled **product** (`recall_number`), not one recall event.
+- One event (`event_id`) can contain many rows: e.g. event 72241 (compounding
+  pharmacy, Peoria IL) = 39 rows with identical reason, class and dates; only
+  product, quantity and lot codes differ.
+- Extreme case: Attix Pharmaceuticals (Canada) = 471 rows but only 2 events
+  (470 rows in event 70452: penicillin cross-contamination, all lots repackaged
+  2012–2015; 1 row in event 74361: manufacturer not registered with FDA).
+
+### Time coverage
+- `report_date` ranges from 2012-06-20 to 2026-12-02 → pre-June 2012 reports are
+  not in the API.
+- `report_date` = weekly Enforcement Report publication date (always a Wednesday),
+  not the date of the problem. `recall_initiation_date` reflects the start of the
+  recall (Attix: initiated 2014-11-14, reported 2015-04-29).
+- 2012 and 2026 are incomplete years.
+- Large isolated peaks (e.g. 480 rows on 2015-04-29, 477 on 2019-03-20) are
+  driven by single multi-product events.
+
+### Severity (`classification`, row level)
+| Class | Rows | Share |
+|---|---|---|
+| Class II | 14,714 | ~81% |
+| Class I | 1,765 | ~10% |
+| Class III | 1,725 | ~9% |
+| Not Yet Classified | 1 | – |
+
+#### FDA recall classes (21 CFR 7.3) – Class I is the most serious
+| Class | FDA definition | Typical example |
+|---|---|---|
+| Class I | Reasonable probability that use of the product will cause serious adverse health consequences or death | Non-sterile injectable, wrong active ingredient |
+| Class II | Use may cause temporary or medically reversible adverse health consequences, or the probability of serious consequences is remote | Out-of-specification impurity, failed dissolution |
+| Class III | Use is not likely to cause adverse health consequences | Minor labelling defect, regulatory issue (e.g. Attix event 74361) |
+
+### Country (`country`, row level)
+- United States: 17,090 rows (~94%); Canada 574; India 301; China 87; Mexico 43.
+- All of Europe: 34 rows (Germany 15, Spain 13, Switzerland 3, Croatia 2,
+  Ireland 2, UK 2).
+- Canada is dominated by Attix Pharmaceuticals (471 of 574 rows).
+- `country` = country of the **recalling firm**, often a US subsidiary.
+
+### Reason for recall (`reason_for_recall`)
+- Free text, often with a prefix before ":" or ";" (e.g. "Lack of Assurance of
+  Sterility:", "CGMP Deviations:").
+- Prefix alone is not enough: nitrosamine recalls are filed under "CGMP
+  Deviations".
+- Some reasons are regulatory, not quality failures (e.g. "manufacturer is Not
+  Registered with the FDA").
+
+### Nitrosamines – two waves
+| Search term | Rows | Period | Peaks |
+|---|---|---|---|
+| NDEA | 74 | Nov 2018 – Mar 2019 | Dec 2018, Mar 2019 |
+| NDMA | 137 | Sep 2018 – Mar 2023 | Nov 2019, Jul 2020 |
+| NMBA | 64 | Mar 2019 – May 2021 | Jul 2019 |
+| "N-nitroso" | 197 | Mar 2019 – Nov 2026 | Jul 2019, Dec 2024, Nov 2025 |
+| nitrosamine | 35 | Jul 2024 – Jun 2026 | none |
+
+- Wave 1 (2018–2021): small nitrosamines (NDMA, NDEA, NMBA).
+- Wave 2 (2024–2026): NDSRIs ("N-nitroso-[drug]", "Nitrosamine Drug Substance
+  Related Impurity").
+- Terms overlap (NMBA = N-nitroso-N-methyl-4-aminobutyric acid) → counts cannot
+  be summed; deduplication needed.
+- Molecules behind NDMA (openfda only): metformin, ranitidine, nizatidine.
+
+### `openfda` section
+- Often empty. Only 27 of 137 NDMA rows have `openfda.generic_name`.
+- Valsartan does not appear via `openfda` → search `product_description` instead.
+- When filled, useful fields: `application_number` (ANDA = generic, NDA = brand,
+  BLA = biologic), `route`, `pharm_class_epc`, `manufacturer_name`.
+
+### Product types
+- The dataset mixes finished drugs and bulk APIs (e.g. Attix: active
+  pharmaceutical ingredients in bags/drums for compounding pharmacies).
+- Compounding pharmacies often recall all their products at once.
+
+## Data quality issues
+- Dates stored as text `YYYYMMDD` → convert to dates.
+- Missing values in several forms: `""`, `"N/A"`, `{}` (empty `openfda`).
+- `recalling_firm` spelling variants: e.g. "Sandoz Inc" (31), "Sandoz
+  Incorporated" (16), "Sandoz, Inc" (12) → normalisation needed.
+- `reason_for_recall` prefix not standardised: case ("CGMP" / "cGMP"),
+  singular/plural, separator ":" or ";".
+- `event_id` is text in records but returned as a number in count queries →
+  choose one type.
+- `product_quantity` is free text ("720 vials", "N/A") → not usable as a number.
+- `more_code_info` field exists only in recent records.
+- Country names in ISO style ("Korea (the Republic of)").
+- One row with an empty country.
+
+## API tips
+- Use quotes for multi-word or hyphenated terms: `"N-nitroso"` = 197 rows,
+  without quotes = 463 (false matches).
+- `.exact` works on text fields (`recalling_firm.exact`, `country.exact`),
+  not on identifiers (`count=event_id`).
+- "Nothing to count" → check `.exact`; "No matches found" → check the URL.
+
+## Decisions
+- Firms are mapped to their **current** parent group (e.g. Sandoz recalls before
+  the 2023 spin-off are attributed to Sandoz, not Novartis). → README
+- A group is considered **Swiss** if its headquarters are in Switzerland at the
+  date of the analysis. → README
+- The single "Not Yet Classified" row will be excluded from severity analyses.
+
+## Open questions
+- Unit of analysis: event (`event_id`) for causes and trends; row for number of
+  products affected. Do reason and class ever differ within an event?
+- Which date as time axis: `recall_initiation_date` or `report_date`?
+- Separate compounding pharmacies and bulk APIs from finished-drug manufacturers?
+- Can the manufacturing site/country be extracted from `product_description`
+  ("Manufactured by: …")?
+- How to treat regulatory (non-quality) reasons?
+
+## For the README
+- *The `country` field reflects the recalling firm, often a US subsidiary.
+  Sandoz (Swiss group) appears 59 times, all under "United States". Swiss
+  exposure is therefore measured through a manual firm → parent group mapping.*
+- *openFDA states that all results should be assumed unvalidated.*
+- *Counting rows instead of events can be highly misleading: Attix
+  Pharmaceuticals accounts for 471 rows but only 2 recall events.*
+
+## Data extraction
+- Raw extract: 18,205 rows, ~24 MB JSON, source last_updated 2026-12-02, 20 API requests.
