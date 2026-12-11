@@ -99,6 +99,9 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - 3,359 rows without termination_date: 2,935 Ongoing and 423 Completed (expected: FDA termination not yet issued), 1 Terminated (inconsistency).
 - Limitation of firm name normalisation: legal suffixes (Inc, LLC, Ltd, Corp…) are removed only at the end of the name. "USA" is kept on purpose, as it identifies a US subsidiary. As a result, names such as "Glenmark Pharmaceuticals Inc., USA" become "glenmark pharmaceuticals inc usa" and are not merged with other spellings of the same firm. Such cases will be handled in the manual firm → parent group mapping.
 - 597 rows (~3%) have a classification date after the report date (median delay 6 days, max 603), only from 2017 onwards: likely an administrative practice change; no impact (`center_classification_date` not used as time axis).
+- Encoding artefacts in source text (e.g. "TikosynÂ¿" instead of "Tikosyn®").
+- Typos in reason_for_recall, including category prefixes (e.g. "Foriegn" instead of "Foreign") → keyword classification must handle common misspellings.
+- Dates loaded into BigQuery as TIMESTAMP (from pandas datetime64) → convert to DATE in the gold layer.
 
 ## API tips
 - Use quotes for multi-word or hyphenated terms: `"N-nitroso"` = 197 rows,
