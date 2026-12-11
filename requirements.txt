@@ -1,0 +1,7 @@
+requests
+pandas
+pyarrow
+ipykernel
+google-cloud-storage
+google-cloud-bigquery
+python-dotenv
