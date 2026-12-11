@@ -136,6 +136,8 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - *openFDA states that all results should be assumed unvalidated.*
 - *Counting rows instead of events can be highly misleading: Attix
   Pharmaceuticals accounts for 471 rows but only 2 recall events.*
+- *Impurities & degradation: substances related to the product itself and controlled by specification limits (related substances, degradation products, residual solvents, elemental impurities, nitrosamines – ICH Q3A/B/C/D, M7). Chemical contamination: foreign substances not expected in the normal manufacturing process (e.g. cleaning agents, benzene, methanol, packaging leachables).*
+- *Cause categories follow the FDA wording in `reason_for_recall`. A few borderline cases may be misclassified at the source (e.g. a residual solvent – an ICH Q3C impurity – reported as "Chemical Contamination"); they are kept as reported.*
 
 ## Data extraction
 - Raw extract: 18,205 rows, ~24 MB JSON, source last_updated 2026-12-02, 20 API requests.
