@@ -1,9 +1,10 @@
 """Cleaning functions for the openFDA drug enforcement data."""
 
 import json
-from pathlib import Path
-
 import pandas as pd
+from pathlib import Path
+from src.gcp import load_parquet_to_bigquery, upload_file
+
 
 MISSING_VALUES = ["", "N/A"]
 
@@ -101,6 +102,10 @@ def main():
     df = clean(df_raw)
     save_processed(df, PROCESSED_PATH)
     print(f"{len(df)} rows saved to {PROCESSED_PATH} (source last_updated: {last_updated})")
+        # Upload the processed file to the bucket and load it into BigQuery (silver layer)
+    blob_name = "processed/drug_enforcement_clean.parquet"
+    upload_file(PROCESSED_PATH, blob_name)
+    load_parquet_to_bigquery(blob_name, "recalls")
 
 
 if __name__ == "__main__":
