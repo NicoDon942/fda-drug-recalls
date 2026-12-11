@@ -7,6 +7,9 @@ Output: data/raw/drug_enforcement_raw.json
 import json
 import time
 from pathlib import Path
+
+import requests
+
 from src.gcp import upload_file
 
 import requests
@@ -75,7 +78,7 @@ def main():
 
     save_raw(results, meta, OUTPUT_PATH)
     print(f"Saved to {OUTPUT_PATH}")
-        # Archive the raw extract in the bucket, named after the source update date
+    # Archive the raw extract in the bucket, named after the source update date
     upload_file(OUTPUT_PATH, f"raw/drug_enforcement_raw_{meta['last_updated']}.json")
 
 
