@@ -102,6 +102,7 @@ def save_processed(df, path):
 def main():
     df_raw, last_updated = load_raw("data/raw/drug_enforcement_raw.json")
     df = clean(df_raw)
+    df["source_last_updated"] = pd.to_datetime(last_updated).date()
     save_processed(df, PROCESSED_PATH)
     print(f"{len(df)} rows saved to {PROCESSED_PATH} (source last_updated: {last_updated})")
     # Upload the processed file to the bucket and load it into BigQuery (silver layer)

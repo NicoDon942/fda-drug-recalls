@@ -37,3 +37,6 @@ jobs:
 
       - name: Clean and load into BigQuery (silver)
         run: python -m src.clean
+
+      - name: Classify causes and load gold layer
+        run: python -m src.build_gold
