@@ -128,6 +128,7 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - How to treat regulatory (non-quality) reasons?
 - How to count multi-cause events (one primary cause vs event × cause category pairs)?
 - Classify by observed defect (e.g. "visible particulates") rather than root cause (e.g. "glass defect"): reason_for_recall usually describes what was found, rarely the investigation outcome.
+-Source availability lag: version dated 2026-12-09 was not available on 2026-12-11 but was on 2026-12-15. Consider moving the weekly run from Thursday to Monday/Tuesday.
 
 ## For the README
 - *The `country` field reflects the recalling firm, often a US subsidiary.
