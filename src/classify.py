@@ -7,6 +7,7 @@ GMP_UNSPECIFIED = ("GMP & process controls", "GMP deviation (unspecified)")
 
 VAGUE_PREFIX = r"\bc?gmps?\b"        # "cgmp deviation(s)", "gmp deviations", "cgmps deviations"
 NITROSAMINE = r"nitros|ndma|ndea|nmba"
+STABILITY_PREFIX = r"stability"   # stability is a context (when), not a defect (what)
 
 # Rules applied in priority order: the first matching rule wins.
 # Order matters, e.g. "microbial contamination of non-sterile products" must be
@@ -17,7 +18,7 @@ CAUSE_RULES = [
     (r"microbial", "Sterility & microbiology", "Microbial contamination (non-sterile products)"),
     (r"non-?steril", "Sterility & microbiology", "Non-sterility"),
     (r"steril|sterlity", "Sterility & microbiology", "Lack of sterility assurance"),
-    (r"impurit|degradat", "Impurities & degradation", "Impurity/degradation OOS"),
+    (r"impurit|degradat|related substance", "Impurities & degradation", "Impurity/degradation OOS"),
     (r"sub[- ]?poten", "Potency & content", "Subpotent"),
     (r"super[- ]?poten", "Potency & content", "Superpotent"),
     (r"assay", "Potency & content", "Assay OOS (direction not specified)"),
@@ -25,17 +26,18 @@ CAUSE_RULES = [
     (r"dissolution", "Physicochemical & dosage form tests", "Dissolution"),
     (r"foreign tablet|foreign capsule", "Labeling & mix-ups", "Foreign tablets/capsules"),
     (r"tablets?/capsules?|tablet (thickness|separation|specification)", "Physicochemical & dosage form tests", "Tablet/capsule specifications"),
-    (r"\bph\b|moisture|viscosit|resuspen|disintegrat|reconstitution|conductivit", "Physicochemical & dosage form tests", "Other physicochemical tests"),
+    (r"\bph\b|moisture|viscosit|resuspen|disintegrat|reconstitution|conductivit|particle size", "Physicochemical & dosage form tests", "Other physicochemical tests"),
     (r"identification", "Physicochemical & dosage form tests", "Identification test"),
     (r"cross[- ]?contamination", "Contamination (non-microbial)", "Cross-contamination"),
     (r"chemical contamination", "Contamination (non-microbial)", "Other chemical contamination"),
-    (r"for(ei|ie)gn (substance|matter|object)", "Contamination (non-microbial)", "Foreign substance"),
+    (r"for(ei|ie)gn (substance|matter|object|material)", "Contamination (non-microbial)", "Foreign substance"),
     (r"particulate|particular matter|particles", "Contamination (non-microbial)", "Particulate matter"),
-    (r"discolou?r", "Physical & stability defects", "Discoloration"),
-    (r"crystalli|precipitat", "Physical & stability defects", "Crystallization/precipitate"),
-    (r"stability", "Physical & stability defects", "Stability failure"),
-    (r"temperature", "Physical & stability defects", "Temperature abuse"),
-    (r"mix[- ]?up|wrong id|imprint|misprint|co-?mingl|out of sequence|mispackag|mixed strength|emboss", "Labeling & mix-ups", "Product mix-up"),
+    (r"discolou?r", "Physical defects", "Discoloration"),
+    (r"crystalli|precipitat", "Physical defects", "Crystallization/precipitate"),
+    (r"stability data|support(ing)? (the )?expiry|beyond use date|lacks stability|without supporting stability", "Stability & storage", "Stability data does not support expiry"),
+    (r"failed stability|stability (spec|test|result|failure)", "Stability & storage", "Stability OOS (test not specified)"),
+    (r"temperature", "Stability & storage", "Temperature abuse"),
+    (r"mix[- ]?up|wrong id|imprint|misprint|co-?mingl|out of sequence|mispack|mixed strength|emboss", "Labeling & mix-ups", "Product mix-up"),
     (r"excipient", "Formulation & excipients", "Excipient issues"),
     (r"formulation", "Formulation & excipients", "Incorrect formulation"),
     (r"label|expiration date|misbrand", "Labeling & mix-ups", "Labeling"),
@@ -87,7 +89,11 @@ def classify_reason(reason):
 
     parts = re.split(r"[:;]", reason, maxsplit=1)
     prefix = parts[0].strip()   # whole text when there is no ":" or ";"
-    is_vague = len(parts) == 1 or re.search(VAGUE_PREFIX, prefix)
+    is_vague = (
+        len(parts) == 1
+        or re.search(VAGUE_PREFIX, prefix)
+        or re.search(STABILITY_PREFIX, prefix)
+    )
 
     # Step 1: a specific FDA prefix decides
     if not is_vague:
