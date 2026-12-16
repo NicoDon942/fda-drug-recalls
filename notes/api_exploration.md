@@ -119,6 +119,7 @@ Endpoint: `https://api.fda.gov/drug/enforcement.json`
 - When aggregating rows (event or event × cause category), keep the most severe class (classification is assessed per product, see notebook 01).
 - Unit of analysis: event (event_id) for causes and trends (4,775 events); row for the number of products affected. Reason and class do differ within some events (181 and 89 events) → see notebook 01.
 - event_id kept as text
+- Time axis for trends: recall_initiation_date (when the firm started the recall), not report_date. Full years only (2013–2025) to avoid partial years at both ends.
 
 ## Open questions
 - Which date as time axis: `recall_initiation_date` or `report_date`? Note: `recall_initiation_date` starts in 2006 (recalls initiated before mid-2012 but reported later) → years before 2013 are incomplete with this date.
