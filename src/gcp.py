@@ -4,8 +4,15 @@ import os
 
 from dotenv import load_dotenv
 from google.cloud import storage, bigquery
+from pathlib import Path
 
 load_dotenv()
+
+# Make a relative key path (e.g. "credentials/gcp-key.json") work from any folder
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+key_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+if key_path and not Path(key_path).is_absolute():
+    os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = str(PROJECT_ROOT / key_path)
 
 PROJECT_ID = os.getenv("GCP_PROJECT_ID")
 BUCKET_NAME = os.getenv("GCS_BUCKET")
@@ -43,3 +50,9 @@ def load_parquet_to_bigquery(blob_name, table_name):
 
     table = client.get_table(table_id)
     print(f"Loaded {table.num_rows} rows into {table_id}")
+
+
+def query_to_df(sql):
+    """Run a SQL query in BigQuery and return the result as a DataFrame."""
+    client = bigquery.Client(project=PROJECT_ID)
+    return client.query(sql).to_dataframe(create_bqstorage_client=False)
