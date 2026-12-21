@@ -31,7 +31,7 @@ Sub-questions:
 1. **Main causes** – classification of the free-text field `reason_for_recall` into quality failure categories.
 2. **Causes and severity** – link between causes and FDA recall classes (Class I / II / III).
 3. **Evolution over time** – e.g. impurities after the 2018 nitrosamine crisis.
-4. **Firms and countries** – with a Swiss/European angle.
+4. **Firms and countries** – with a Swiss angle.
 
 ---
 
@@ -97,10 +97,12 @@ openFDA API
 fda-drug-recalls/
 ├── .github/workflows/
 │   └── pipeline.yml          # weekly GitHub Actions workflow (extract → clean → gold)
+├── figures/                  # charts exported by the analysis notebook
 ├── notebooks/
 │   ├── 01_data_overview.ipynb        # raw data checks, events vs rows, consistency of class and reason
 │   ├── 02_data_cleaning.ipynb        # effect of each cleaning step
-│   └── 03_cause_classification.ipynb # building, checking and validating the cause classification
+│   ├── 03_cause_classification.ipynb # building, checking and validating the cause classification
+│   └── 04_analysis.ipynb             # analysis: causes, severity, trends, firms
 ├── notes/
 │   └── api_exploration.md    # API exploration log, data quality issues, decisions
 ├── sql/
@@ -210,43 +212,127 @@ The workflow `.github/workflows/pipeline.yml` runs the three scripts every week 
 
 Classification is assessed by the FDA **per product**. When rows are aggregated (event, or event × cause family), the **most severe class** is kept.
 
-### Swiss/European angle
+### Swiss angle
 
-The `country` field is the country of the **recalling firm**, often a US subsidiary: Sandoz (a Swiss group) appears 59 times, all under "United States". Swiss exposure is therefore measured through a manual firm → parent group mapping, with two rules:
+The `country` field is the country of the recalling firm, often a US subsidiary: Sandoz (a Swiss group) appears in 59 rows, all under "United States". Swiss exposure is therefore measured through a manual firm → parent group mapping, with two rules:
 
 - firms are mapped to their **current** parent group (e.g. Sandoz recalls before the 2023 spin-off are attributed to Sandoz, not Novartis);
-- a group is considered **Swiss** if its headquarters are in Switzerland at the date of the analysis.
+- a group is considered Swiss if its **headquarters are in Switzerland at the date of the analysis**.
+
+Firm names were searched with `LIKE` patterns, then mapped with exact names:
+
+| Group | Firms in the data |
+|---|---|
+| Sandoz | Sandoz; Fougera Pharmaceuticals (acquired by Sandoz in 2012) |
+| Novartis | Novartis Pharmaceuticals |
+| Roche | Genentech; F. Hoffmann-La Roche |
+| Ferring | Ferring Pharmaceuticals |
+| Alcon | Alcon Research (independent since 2019, Geneva) |
+| Galderma | Galderma Laboratories (Zug) |
+
+*Novartis Consumer Health* is excluded: the business is now part of Haleon, a British group. This is a direct consequence of the "current parent group" rule.
 
 ---
 
 ## Results
 
-*To be completed (analysis notebook and Looker Studio dashboard).*
+All figures are based on the source version of **2026-12-09** (4,777 recall events). Queries, checks and detailed findings are in [`notebooks/04_analysis.ipynb`](notebooks/04_analysis.ipynb).
 
-First observations:
+### 1. Main causes
+
+![Recall events by cause family](figures/causes_by_family.png)
+
+- No single cause dominates. The three most frequent families are close: *Sterility & microbiology* (15.3% of events), *Impurities & degradation* (14.4%) and *Labeling & mix-ups* (13.8%); six families each account for 10% or more of events.
+- Sterility recalls are mostly about a lack of sterility assurance, not a proven contamination.
+- Fewer than 0.5% of events remain unclassified.
+
+### 2. Causes and severity
+
+![Recall severity by cause family](figures/severity_by_family.png)
 
 - Counted by event rather than by product, the share of Class I recalls rises from 9.7% to 14.0%, and Class III from 9.5% to 24.0%: large multi-product recalls are mostly Class II.
-- Sterility recalls are mostly about a **lack of sterility assurance**, not a proven contamination.
-- Nitrosamines form a distinct group of ~180 events, in two waves: small nitrosamines (NDMA, NDEA, NMBA) in 2018–2021, then drug-specific nitrosamines (NDSRIs) from 2024.
+- Only three cause families exceed the overall share of Class I events (14%): *Regulatory* (72.6%), *Contamination (non-microbial)* (30.4%) and *Sterility & microbiology* (17.1%).
+- *Regulatory* Class I events are mostly **tainted products sold as dietary supplements** with undeclared active ingredients: sexual enhancement products (sildenafil, tadalafil and analogues: 51% of these events) and weight-loss products (sibutramine, phenolphthalein: 21%). They reflect fraud rather than quality failures in the pharmaceutical industry.
+- *Impurities & degradation* (0.3%) and *GMP & process controls* (0.2%) almost never lead to Class I recalls. Even nitrosamines are classified as Class II: their risk is long-term, at low exposure levels, rather than an immediate danger.
+
+### 3. Trends over time (2013–2025)
+
+![Recall events per year](figures/events_per_year.png)
+
+The total volume of recall events is stable (281 to 370 events per year, mean 325), but its composition changes:
+
+![Recall events per year by cause family](figures/events_per_year_by_family.png)
+
+- *Impurities & degradation* shows the only clear trend.
+- *GMP & process controls* increased (about 10 events per year before 2016, 35–45 afterwards), while *Regulatory* and *Physicochemical & dosage form tests* decreased.
+
+![Nitrosamine waves](figures/nitrosamines_per_year.png)
+
+The peaks in impurities are entirely explained by **two nitrosamine waves**:
+
+- **2018–2020** (no nitrosamine recall before 2018; peak of 48 events in 2019): small nitrosamines such as NDMA, NDEA and NMBA (sartans, ranitidine, metformin);
+- **2024–2025**: all 58 events concern **nitrosamine drug substance-related impurities (NDSRIs)**, led by N-nitroso-duloxetine (about 40% of these events), after the FDA set acceptable intake limits in 2023.
+
+Crises are amplified by a **cascade effect**: when a drug is recalled, repackagers and distributors issue their own recalls for the lots they handled.
+
+### 4. Firms and countries
+
+- **Countries:** 95.2% of recall events are initiated by US-based firms. Foreign manufacturers usually recall through a US subsidiary or distributor (e.g. "Aurobindo Pharma USA"), so this field says little about where drugs are made.
+- **Firms:** the top 15 is dominated by large generic manufacturers (Teva, Sun, Lupin, Dr. Reddy's…) and sterile injectable specialists (Hospira, Pfizer, Baxter, Fresenius Kabi…), and includes one repackager (American Health Packaging).
+
+**Swiss groups**
+
+| Group | Events | Class I |
+|---|---:|---:|
+| Sandoz | 52 | 3 |
+| Novartis | 13 | 3 |
+| Roche | 11 | 2 |
+| Ferring | 9 | 1 |
+| Alcon | 3 | 1 |
+| Galderma | 2 | 0 |
+| **Total** | **90** | **10** |
+
+![Cause profile: Swiss groups vs all firms](figures/swiss_vs_all_causes.png)
+
+- Swiss groups account for 90 recall events (1.9% of all events), more than half of them for Sandoz.
+- 11% of these events are Class I, vs. 14% for all events: given the small number of events, this difference is not meaningful.
+- Their cause profile is broadly similar to that of all firms, with two families absent: *Regulatory* (expected, since these groups do not sell tainted supplements) and *GMP & process controls* (observed, not explained).
 
 ---
 
 ## Limitations
 
-- **Source**: openFDA data are unvalidated; reports before June 2012 are not available.
-- **Unspecified GMP deviations**: ~8% of events are reported as "CGMP Deviations" without any detail on the defect.
-- **Country**: the country of the recalling firm is not the country of manufacture.
-- **Keyword classification**: one category per reason text; a text describing two causes keeps only one.
-- **Source availability lag**: a new weekly version can appear in the API several days after its official date.
-- **Security**: authentication uses a service account key stored as a GitHub secret. Workload Identity Federation would avoid long-lived keys.
+**Data**
+
+- **Source:** openFDA data are unvalidated; reports before June 2012 are not available.
+- **Time coverage:** trends use full years 2013–2025 only. 2025 may be slightly underestimated: a recall initiated late in 2025 may only appear in FDA reports in 2026 or later.
+- **Unspecified GMP deviations:** ~8% of events are reported as "CGMP Deviations" without any detail on the defect.
+- **Source availability lag:** a new weekly version can appear in the API several days after its official date.
+
+**Method**
+
+- **Keyword classification:** one category per reason text; a text describing two causes keeps only one. Validated on a sample of 50 events (94% correct at family level), not on the full dataset.
+- **Event counts:** one quality problem can generate many events (cascade effect through repackagers and distributors), which inflates crises.
+
+**Firms and countries**
+
+- **Country:** the country of the recalling firm is not the country of manufacture.
+- **Portfolio size:** the number of recalls also reflects how many products a firm markets in the US. This information is not available in the API, so firm rankings say nothing about relative quality.
+- **Entity vs group:** the firm ranking is at the legal-entity level (e.g. Hospira and Pfizer are counted separately, although Hospira has been part of Pfizer since 2015). Groups are mapped only for the Swiss angle.
+- **Current parent group:** past recalls are attributed to today's owner, which can differ from the owner at the time of the recall.
+- **Small numbers:** Swiss groups total 90 events; shares per group are not interpretable and no statistical test was performed.
+
+**Technical**
+
+- **Security:** authentication uses a service account key stored as a GitHub secret. Workload Identity Federation would avoid long-lived keys.
 
 ---
 
 ## Next steps
 
-- Analysis notebook: causes, severity and trends over time.
 - Looker Studio dashboard connected to the gold views, including data freshness.
-- Firm → parent group mapping for the Swiss/European angle.
+- Optional: predict the recall class from the reason text (e.g. TF-IDF + logistic regression).
+- Separate project: FDA inspections and Form 483 observations.
 
 ---
 
