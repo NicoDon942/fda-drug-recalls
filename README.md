@@ -65,19 +65,7 @@ Sub-questions:
 
 ## Architecture
 
-```
-openFDA API
-   │
-   │  src/extract.py ─────► Cloud Storage  raw/        (bronze: raw JSON, archived by source version)
-   │
-   │  src/clean.py ───────► Cloud Storage  processed/  ─►  BigQuery  recalls             (silver)
-   │
-   │  src/build_gold.py ──► Cloud Storage  gold/       ─►  BigQuery  recalls_classified  (gold)
-   │
-   └  sql/*.sql (views) ──► BigQuery  events, event_causes                               (gold)
-
-        Automated every week with GitHub Actions
-```
+![Pipeline architecture](figures/architecture.png)
 
 | Layer | Content | Where |
 |---|---|---|
@@ -102,7 +90,7 @@ openFDA API
 fda-drug-recalls/
 ├── .github/workflows/
 │   └── pipeline.yml          # weekly GitHub Actions workflow (extract → clean → gold)
-├── figures/                  # charts exported by the analysis notebook
+├── figures/                  # charts from the analysis notebook, dashboard screenshot and architecture diagram
 ├── notebooks/
 │   ├── 01_data_overview.ipynb        # raw data checks, events vs rows, consistency of class and reason
 │   ├── 02_data_cleaning.ipynb        # effect of each cleaning step
