@@ -12,11 +12,9 @@ import requests
 
 from src.gcp import upload_file
 
-import requests
-
 URL = "https://api.fda.gov/drug/enforcement.json"
-LIMIT = 1000                 # maximum number of records per request
-PAUSE_SECONDS = 0.5          # pause between requests, to be gentle with the API
+LIMIT = 1000  # maximum number of records per request
+PAUSE_SECONDS = 0.5  # pause between requests, to be gentle with the API
 TIMEOUT_SECONDS = 30
 OUTPUT_PATH = Path("data/raw/drug_enforcement_raw.json")
 
@@ -46,7 +44,9 @@ def fetch_all(total):
     for skip in range(0, total, LIMIT):
         page = fetch_page(skip)
         all_results.extend(page)
-        print(f"skip={skip}: {len(page)} rows (cumulative: {len(all_results)})")
+        print(
+            f"skip={skip}: {len(page)} rows (cumulative: {len(all_results)})"
+        )
         time.sleep(PAUSE_SECONDS)
     return all_results
 
@@ -68,18 +68,24 @@ def save_raw(results, meta, path):
 
 def main():
     meta = get_metadata()
-    print(f"Total rows to download: {meta['total']} "
-          f"(last_updated: {meta['last_updated']})")
+    print(
+        f"Total rows to download: {meta['total']} "
+        f"(last_updated: {meta['last_updated']})"
+    )
 
     results = fetch_all(meta["total"])
 
     if len(results) != meta["total"]:
-        print(f"WARNING: {len(results)} rows downloaded, {meta['total']} expected")
+        print(
+            f"WARNING: {len(results)} rows downloaded, {meta['total']} expected"
+        )
 
     save_raw(results, meta, OUTPUT_PATH)
     print(f"Saved to {OUTPUT_PATH}")
     # Archive the raw extract in the bucket, named after the source update date
-    upload_file(OUTPUT_PATH, f"raw/drug_enforcement_raw_{meta['last_updated']}.json")
+    upload_file(
+        OUTPUT_PATH, f"raw/drug_enforcement_raw_{meta['last_updated']}.json"
+    )
 
 
 if __name__ == "__main__":
