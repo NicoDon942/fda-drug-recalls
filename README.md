@@ -6,6 +6,11 @@
 
 This project combines data engineering on Google Cloud with a domain-driven analysis of drug recalls. It was built by an analytical chemist with 20+ years of experience in pharmaceutical quality control and quality assurance (GMP), who brings that expertise to the classification and interpretation of recall causes.
 
+
+**Interactive dashboard:** [FDA Drug Recalls Dashboard (Data Studio)](https://datastudio.google.com/reporting/2836d29b-87cb-4cde-8f14-088656010296) – overview, trends by cause family, firms and Swiss groups.
+
+[![Dashboard overview](figures/dashboard_overview.png)](https://datastudio.google.com/reporting/2836d29b-87cb-4cde-8f14-088656010296)
+
 ---
 
 ## Table of contents
@@ -330,7 +335,6 @@ Crises are amplified by a **cascade effect**: when a drug is recalled, repackage
 
 ## Next steps
 
-- Looker Studio dashboard connected to the gold views, including data freshness.
 - Optional: predict the recall class from the reason text (e.g. TF-IDF + logistic regression).
 - Separate project: FDA inspections and Form 483 observations.
 
