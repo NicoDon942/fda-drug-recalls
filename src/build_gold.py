@@ -29,7 +29,7 @@ def to_gold(df):
     """Classify recall causes, convert dates to DATE and add the load timestamp."""
     df = classify(df)
     for col in DATE_COLUMNS:
-        df[col] = df[col].dt.date          # loaded as DATE (not TIMESTAMP) in BigQuery
+        df[col] = df[col].dt.date  # loaded as DATE (not TIMESTAMP) in BigQuery
     df["loaded_at"] = pd.Timestamp.now(tz="UTC")
     return df
 
@@ -46,7 +46,9 @@ def main():
     save_gold(gold, GOLD_LOCAL)
     upload_file(GOLD_LOCAL, GOLD_BLOB)
     load_parquet_to_bigquery(GOLD_BLOB, "recalls_classified")
-    print(f"{len(gold)} rows classified into {gold['cause_family'].nunique()} cause families")
+    print(
+        f"{len(gold)} rows classified into {gold['cause_family'].nunique()} cause families"
+    )
 
 
 if __name__ == "__main__":

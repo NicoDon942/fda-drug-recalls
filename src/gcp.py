@@ -1,10 +1,10 @@
 """Helper functions to exchange files with Google Cloud Storage and BigQuery."""
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
-from google.cloud import storage, bigquery
-from pathlib import Path
+from google.cloud import bigquery, storage
 
 load_dotenv()
 

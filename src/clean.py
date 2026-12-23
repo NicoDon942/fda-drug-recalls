@@ -7,7 +7,6 @@ import pandas as pd
 
 from src.gcp import load_parquet_to_bigquery, upload_file
 
-
 MISSING_VALUES = ["", "N/A"]
 
 UNUSED_COLUMNS = ["more_code_info", "address_1", "address_2", "postal_code"]
@@ -20,11 +19,25 @@ DATE_COLUMNS = [
 ]
 
 LEGAL_SUFFIXES = [
-    "inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation",
-    "co", "company", "plc", "lp", "llp", "gmbh", "ag", "sa",
+    "inc",
+    "incorporated",
+    "llc",
+    "ltd",
+    "limited",
+    "corp",
+    "corporation",
+    "co",
+    "company",
+    "plc",
+    "lp",
+    "llp",
+    "gmbh",
+    "ag",
+    "sa",
 ]
 
 PROCESSED_PATH = Path("data/processed/drug_enforcement_clean.parquet")
+
 
 def load_raw(path):
     """Load the raw JSON file and return the records as a DataFrame and the source update date."""
@@ -69,10 +82,14 @@ def normalise_firm(names):
     suffix_pattern = r"(?:\s+(?:" + "|".join(LEGAL_SUFFIXES) + r"))+$"
     return (
         names.str.lower()
-        .str.replace(r"[^\w\s&]", " ", regex=True)   # punctuation -> space (keep &)
+        .str.replace(
+            r"[^\w\s&]", " ", regex=True
+        )  # punctuation -> space (keep &)
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
-        .str.replace(suffix_pattern, "", regex=True)  # remove legal suffixes at the end
+        .str.replace(
+            suffix_pattern, "", regex=True
+        )  # remove legal suffixes at the end
     )
 
 
@@ -82,6 +99,7 @@ def normalise_text(df):
     df["reason_norm"] = normalise_reason(df["reason_for_recall"])
     df["firm_norm"] = normalise_firm(df["recalling_firm"])
     return df
+
 
 def clean(df):
     """Apply all cleaning steps in order."""
@@ -104,7 +122,9 @@ def main():
     df = clean(df_raw)
     df["source_last_updated"] = pd.to_datetime(last_updated).date()
     save_processed(df, PROCESSED_PATH)
-    print(f"{len(df)} rows saved to {PROCESSED_PATH} (source last_updated: {last_updated})")
+    print(
+        f"{len(df)} rows saved to {PROCESSED_PATH} (source last_updated: {last_updated})"
+    )
     # Upload the processed file to the bucket and load it into BigQuery (silver layer)
     blob_name = "processed/drug_enforcement_clean.parquet"
     upload_file(PROCESSED_PATH, blob_name)
